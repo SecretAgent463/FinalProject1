@@ -3,10 +3,10 @@ from gradebook import *
 def main():
     window = Tk()
     window.title("Gradebook")
-    window.geometry("300x300")
+    window.geometry("300x400")
     window.resizable(width=False, height=False)
 
-    Gradebook(window)
+    InputGrades(window)
     window.mainloop()
 
 
