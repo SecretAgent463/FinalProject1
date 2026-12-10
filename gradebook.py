@@ -91,13 +91,15 @@ class InputGrades:
         attempts = self.entry_attempt.get().strip()
         name = self.entry_name.get().strip()
         path = Path("gradebook.csv")
-        header = ["Name", "Attempt1", "Attempt2", "Attempt3", "Attempt4"]
+        header = ["Name", "Attempt1", "Attempt2", "Attempt3", "Attempt4", "Final (avg)"]
         student_grades = [name]
         attempt1 = self.entry_score1.get().strip()
         attempt2 = self.entry_score2.get().strip()
         attempt3 = self.entry_score3.get().strip()
         attempt4 = self.entry_score4.get().strip()
         attempt_list = [attempt1, attempt2, attempt3, attempt4]
+        total = 0
+        count = 0
 
         # Forgets the score frames and submit text when submit is pressed
         self.frame3.pack_forget()
@@ -106,16 +108,29 @@ class InputGrades:
         self.frame6.pack_forget()
         self.submit_text.config(text="")
 
+        # adds the chosen scores to a list that will be written to the csv file
         try:
             for i in range(int(attempts)):
                 if 0 <= int(attempt_list[i]) <= 100:
                     student_grades.append(int(attempt_list[i]))
+            temp_student_grades = student_grades
+            if len(student_grades) != 5:
+                for i in range(5 - len(temp_student_grades)):
+                    student_grades.append("none")
             self.entry_score1.delete(0, END)
             self.entry_score2.delete(0, END)
             self.entry_score3.delete(0, END)
             self.entry_score4.delete(0, END)
         except ValueError:
             self.submit_text.config(text=f"Please enter a number between 0 and 100 for each score")
+            return
+        else:
+            for i in student_grades:
+                if type(i) == int:
+                    total += i
+                    count += 1
+            average = total / count
+            student_grades.append(average)
 
         if name == "":
             self.submit_text.config(text=f"Please enter a name")
@@ -125,11 +140,13 @@ class InputGrades:
             with open("gradebook.csv", "a+", newline="") as f:
                 writer = csv.writer(f)
                 writer.writerow(student_grades)
+            self.submit_text.config(text="Entry successful")
         else:
             with open("gradebook.csv", "a+", newline="") as f:
                 writer = csv.writer(f)
                 writer.writerow(header)
-
+                writer.writerow(student_grades)
+            self.submit_text.config(text="Entry successful")
 
 # This is the window to retrieve a student's min, max, or avg grade
 
@@ -140,7 +157,7 @@ class GetGrades:
         self.frame1 = Frame(self.window)
         self.label_name = Label(self.frame1,text="Student Name")
         self.entry_name = Entry(self.frame1)
-        self.submit_button = Button(self.window, text="Submit")
+        self.submit_button = Button(self.window, text="Submit", command=self.submit)
         self.submit_text = Label(self.window, text="")
 
         # Creates the menu along with its functions
@@ -181,11 +198,49 @@ class GetGrades:
         self.submit_text.pack_forget()
         self.menu_button.pack_forget()
 
-    def submit(self):
-        radio = self.radio_answer.get().strip()
+    def find_min(self):
         name = self.entry_name.get().strip()
 
-        if isalpha(name):
-            pass
+        with open("gradebook.csv", "r") as f:
+            reader = csv.reader(f)
+            for row in reader:
+                if name == row[0]:
+                    self.submit_text.config(text=f"{name}'s lowest grade is {min(row[1:5])}")
 
+    def find_max(self):
+        name = self.entry_name.get().strip()
+        maximum = 0
+
+        with open("gradebook.csv", "r") as f:
+            reader = csv.reader(f)
+            for row in reader:
+                if name == row[0]:
+                    for i in row:
+                        try:
+                            i = int(i)
+                            if i > maximum:
+                                maximum = i
+                        except ValueError:
+                            pass
+                    self.submit_text.config(text=f"{name}'s highest grade is {maximum}")
+
+    def find_avg(self):
+        name = self.entry_name.get().strip()
+
+        with open("gradebook.csv", "r") as f:
+            reader = csv.reader(f)
+            for row in reader:
+                if name == row[0]:
+                    self.submit_text.config(text=f"{name}'s average is {row[5]}")
+
+    def submit(self):
+        radio = self.radio_answer.get()
+        name = self.entry_name.get().strip()
+
+        if radio == 1:
+            self.find_min()
+        elif radio == 2:
+            self.find_max()
+        elif radio == 3:
+            self.find_avg()
 
